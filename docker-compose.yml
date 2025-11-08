@@ -1,0 +1,57 @@
+services:
+  # MongoDB Database
+  mongodb:
+    image: mongo:7.0
+    container_name: playground-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    environment:
+      - MONGO_INITDB_DATABASE=playground
+    networks:
+      - playground-network
+
+  # Code Runner Service
+  code-runner:
+    build: ./code-runner
+    container_name: code-runner-service
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - MAX_WORKERS=3
+      - QUEUE_SIZE=100
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    privileged: true
+    restart: unless-stopped
+    networks:
+      - playground-network
+
+  # Playground Server (API)
+  playground-server:
+    build: ./playground-server
+    container_name: playground-server
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - MONGODB_URI=mongodb://mongodb:27017
+      - DATABASE_NAME=playground
+      - JWT_SECRET=your-secret-key-change-in-production
+      - PORT=8080
+      - CODE_RUNNER_URL=http://code-runner:8000
+    depends_on:
+      - mongodb
+      - code-runner
+    networks:
+      - playground-network
+
+volumes:
+  mongodb_data:
+
+networks:
+  playground-network:
+    driver: bridge

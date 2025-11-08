@@ -1,0 +1,11 @@
+version: '3.8'
+
+services:
+  playground-client:
+    build: .
+    container_name: playground-client
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8080}
